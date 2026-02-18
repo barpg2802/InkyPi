@@ -3,7 +3,12 @@
 # set up logging
 import os, logging.config
 
-from pi_heif import register_heif_opener
+try:
+    from pi_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    # pi_heif is optional - only needed for HEIF/HEIC image format support
+    pass
 
 logging.config.fileConfig(os.path.join(os.path.dirname(__file__), 'config', 'logging.conf'))
 
