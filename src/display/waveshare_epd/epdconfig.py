@@ -48,14 +48,27 @@ class RaspberryPi:
     MOSI_PIN = 10
     SCLK_PIN = 11
 
+    # EPD_ prefixed aliases for compatibility with different drivers
+    EPD_RST_PIN  = 17
+    EPD_DC_PIN   = 25
+    EPD_CS_PIN   = 8
+    EPD_BUSY_PIN = 24
+    EPD_PWR_PIN  = 18
+
+    # Dual CS pins for 13.3" e-Paper (E)
+    EPD_CS_M_PIN = 8  # Master CS pin
+    EPD_CS_S_PIN = 7  # Slave CS pin
+
     def __init__(self):
         import spidev
         import gpiozero
-        
+
         self.SPI = spidev.SpiDev()
         self.GPIO_RST_PIN    = gpiozero.LED(self.RST_PIN)
         self.GPIO_DC_PIN     = gpiozero.LED(self.DC_PIN)
-        # self.GPIO_CS_PIN     = gpiozero.LED(self.CS_PIN)
+        # CS pins are controlled by SPI hardware, not GPIO
+        self.GPIO_CS_M_PIN   = None
+        self.GPIO_CS_S_PIN   = None
         self.GPIO_PWR_PIN    = gpiozero.LED(self.PWR_PIN)
         self.GPIO_BUSY_PIN   = gpiozero.Button(self.BUSY_PIN, pull_up = False)
 
@@ -72,11 +85,9 @@ class RaspberryPi:
                 self.GPIO_DC_PIN.on()
             else:
                 self.GPIO_DC_PIN.off()
-        # elif pin == self.CS_PIN:
-        #     if value:
-        #         self.GPIO_CS_PIN.on()
-        #     else:
-        #         self.GPIO_CS_PIN.off()
+        elif pin == self.EPD_CS_M_PIN or pin == self.EPD_CS_S_PIN:
+            # CS pins are handled by SPI hardware, no manual control needed
+            pass
         elif pin == self.PWR_PIN:
             if value:
                 self.GPIO_PWR_PIN.on()
@@ -99,9 +110,13 @@ class RaspberryPi:
         time.sleep(delaytime / 1000.0)
 
     def spi_writebyte(self, data):
-        self.SPI.writebytes(data)
+        if isinstance(data, int):
+            self.SPI.writebytes([data])
+        else:
+            self.SPI.writebytes(data)
 
-    def spi_writebyte2(self, data):
+    def spi_writebyte2(self, data, length=None):
+        # length parameter is ignored - writebytes2 uses len(data)
         self.SPI.writebytes2(data)
 
     def DEV_SPI_write(self, data):
@@ -157,7 +172,7 @@ class RaspberryPi:
         if cleanup:
             self.GPIO_RST_PIN.close()
             self.GPIO_DC_PIN.close()
-            # self.GPIO_CS_PIN.close()
+            # CS pins are handled by SPI, not closed here
             self.GPIO_PWR_PIN.close()
             self.GPIO_BUSY_PIN.close()
 
@@ -172,6 +187,17 @@ class JetsonNano:
     CS_PIN   = 8
     BUSY_PIN = 24
     PWR_PIN  = 18
+
+    # EPD_ prefixed aliases for compatibility with different drivers
+    EPD_RST_PIN  = 17
+    EPD_DC_PIN   = 25
+    EPD_CS_PIN   = 8
+    EPD_BUSY_PIN = 24
+    EPD_PWR_PIN  = 18
+
+    # Dual CS pins for 13.3" e-Paper (E)
+    EPD_CS_M_PIN = 8  # Master CS pin
+    EPD_CS_S_PIN = 7  # Slave CS pin
 
     def __init__(self):
         import ctypes
@@ -243,6 +269,17 @@ class SunriseX3:
     PWR_PIN  = 18
     Flag     = 0
 
+    # EPD_ prefixed aliases for compatibility with different drivers
+    EPD_RST_PIN  = 17
+    EPD_DC_PIN   = 25
+    EPD_CS_PIN   = 8
+    EPD_BUSY_PIN = 24
+    EPD_PWR_PIN  = 18
+
+    # Dual CS pins for 13.3" e-Paper (E)
+    EPD_CS_M_PIN = 8  # Master CS pin
+    EPD_CS_S_PIN = 7  # Slave CS pin
+
     def __init__(self):
         import spidev
         import Hobot.GPIO
@@ -260,7 +297,10 @@ class SunriseX3:
         time.sleep(delaytime / 1000.0)
 
     def spi_writebyte(self, data):
-        self.SPI.writebytes(data)
+        if isinstance(data, int):
+            self.SPI.writebytes([data])
+        else:
+            self.SPI.writebytes(data)
 
     def spi_writebyte2(self, data):
         # for i in range(len(data)):

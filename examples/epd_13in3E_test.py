@@ -86,11 +86,19 @@ except IOError as e:
 
 except KeyboardInterrupt:
     logging.info("ctrl + c:")
-    epd13in3E.epdconfig.module_exit(cleanup=True)
+    # DEV_Config.so version doesn't take cleanup parameter
+    try:
+        epd13in3E.epdconfig.module_exit(cleanup=True)
+    except TypeError:
+        epd13in3E.epdconfig.module_exit()
     exit()
 
 except Exception as e:
     logging.error("An error occurred:")
     logging.error(traceback.format_exc())
-    epd13in3E.epdconfig.module_exit(cleanup=True)
+    # DEV_Config.so version doesn't take cleanup parameter
+    try:
+        epd13in3E.epdconfig.module_exit(cleanup=True)
+    except TypeError:
+        epd13in3E.epdconfig.module_exit()
     exit()
