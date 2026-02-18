@@ -122,8 +122,13 @@ class EPD():
 
     def ReadBusyH(self):
         print("e-Paper busy H")
+        timeout = 30  # 30 second timeout
+        start_time = time.time()
         while(epdconfig.digital_read(self.EPD_BUSY_PIN) == 0):      # 0: busy, 1: idle
             epdconfig.delay_ms(5)
+            if time.time() - start_time > timeout:
+                print(f"e-Paper busy H timeout after {timeout}s - forcing release")
+                break
         print("e-Paper busy H release")
 
     def TurnOnDisplay(self):
