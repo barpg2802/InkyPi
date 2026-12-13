@@ -26,7 +26,8 @@ This repo's 13.3" commits (Feb 2026) came from when the small Pi was briefly use
    - From the Mac, use SSH over IPv6 link-local, or a tunnel: `ssh -f -N -L 8080:localhost:80 "pi@fe80::8aa2:9eff:fe59:7168%en0"`, then http://localhost:8080.
    - Bluetooth/USB never show the Pi: a Pi Zero's USB port is power-only here.
 6. **`../*.expect` deploy scripts target 192.168.0.168 = the SMALL Pi.** Running them pushes the 13.3" setup onto it.
-7. **Diagnosing BUSY (GPIO24):** trace it with `pinctrl lev 24` while refreshing. To tell whether the panel drives it or it's floating, try `sudo pinctrl set 24 ip pu` / `pd` and see if the level follows.
+7. **Big frame:** its "busy" problem was different. Waveshare's 13.3" C library sends SPI too fast. See `../magicFrameBar/CLAUDE.md`.
+8. **Diagnosing BUSY (GPIO24):** trace it with `pinctrl lev 24` while refreshing. To tell whether the panel drives it or it's floating, try `sudo pinctrl set 24 ip pu` / `pd` and see if the level follows.
 
 ## Test a refresh from the Pi itself
 ```bash
