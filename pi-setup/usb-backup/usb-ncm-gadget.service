@@ -1,0 +1,12 @@
+[Unit]
+Description=USB-Ethernet (NCM) gadget for the Mac backup link
+After=sys-kernel-config.mount
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/usb-ncm-gadget
+
+[Install]
+WantedBy=multi-user.target

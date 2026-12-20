@@ -24,7 +24,7 @@ This repo's 13.3" commits (Feb 2026) came from when the small Pi was briefly use
 5. **The Mac can't open `http://192.168.0.x`** because Cloudflare WARP routes 192.168.0.0/16 into its tunnel (company-managed, don't change it). Options:
    - Use a phone on the home Wi-Fi: http://192.168.0.168 (small) / http://192.168.0.164:5000 (big).
    - From the Mac, use SSH over IPv6 link-local, or a tunnel: `ssh -f -N -L 8080:localhost:80 "pi@fe80::8aa2:9eff:fe59:7168%en0"`, then http://localhost:8080.
-   - Bluetooth/USB never show the Pi: a Pi Zero's USB port is power-only here.
+   - Or plug in the USB cable (below): `http://inkypi.local` / `http://hogwartsbar.local:5000` then work over USB even with WARP on.
 6. **`../*.expect` deploy scripts target 192.168.0.168 = the SMALL Pi.** Running them pushes the 13.3" setup onto it.
 7. **Big frame:** its "busy" problem was different. Waveshare's 13.3" C library sends SPI too fast. See `../magicFrameBar/CLAUDE.md`.
 8. **Diagnosing BUSY (GPIO24):** trace it with `pinctrl lev 24` while refreshing. To tell whether the panel drives it or it's floating, try `sudo pinctrl set 24 ip pu` / `pd` and see if the level follows.
@@ -40,6 +40,32 @@ This repo's 13.3" commits (Feb 2026) came from when the small Pi was briefly use
      - Reading the ext4 root partition on this Mac. That needs sudo plus e2fsprogs, and Homebrew here is too old to build it.
    - To get evidence from a Pi that never reaches the network: put `bootcmd: [[sh, /boot/firmware/diag.sh, x]]` in `bootfs/user-data`, with a script that writes `systemctl --failed`, `nmcli dev status` and `journalctl -b` into `/boot/firmware/`. Then read the file from the Mac. Remove it afterwards.
    - The big Pi keeps logs across reboots now (`journalctl -b -1`). The small Pi still keeps them in RAM only.
+
+## USB backup link (works without Wi-Fi), set up 2026-12-20
+
+Both Pis also act as a USB network adapter. To use it, plug a **data** cable from the Mac into the Pi's **middle "USB" port**, not "PWR IN". The cable powers the Pi too. Then:
+- small frame: `http://inkypi.local`
+- big frame: `http://hogwartsbar.local:5000`
+- SSH: `ssh pi@inkypi.local`
+
+Wi-Fi is untouched, and both links run side by side. When the Pi has Wi-Fi, Wi-Fi stays its main route. With no Wi-Fi (e.g. at the office) the Pi is still fully usable over the cable. Tested with the Pi's Wi-Fi turned off: a refresh over USB only worked, and Wi-Fi came back by itself afterwards.
+
+Setup lives in `pi-setup/usb-backup/` (`sudo bash install.sh 01` small / `02` big, then reboot). Originals are in `~/usb-gadget-backup/` on each Pi.
+
+| | small (`01`) | big (`02`) |
+|---|---|---|
+| Pi USB MAC / IPv6 link-local | 02:1e:44:00:01:02 / `fe80::1e:44ff:fe00:102` | 02:1e:44:00:02:02 / `fe80::1e:44ff:fe00:202` |
+| Mac-side adapter MAC | 02:1e:44:00:01:01 | 02:1e:44:00:02:01 |
+
+### USB gotchas
+1. **Use NCM, not `g_ether`.** With `g_ether` (ECM/RNDIS) the Mac created an interface and received the Pi's packets, but nothing the Mac sent arrived (Pi RX 1 packet vs Mac TX 161). macOS handles CDC-NCM natively. This kernel has no `g_ncm` module, so `usb-ncm-gadget.sh` builds the gadget via configfs (`libcomposite` + `usb_f_ncm`), run at boot by `usb-ncm-gadget.service`.
+2. **Charge-only cables look alive.** The green LED lights, but the Pi's `/sys/class/udc/*/state` stays `not attached` and the Mac shows no new USB device. Swap the cable. A working link shows `configured` on the Pi and a new `enNN` on the Mac with ether `02:1e:44:00:0N:01`.
+3. **Force device mode:** use `dtoverlay=dwc2,dr_mode=peripheral`, not plain `dtoverlay=dwc2` (OTG auto-detect). The existing `dtoverlay=dwc2,dr_mode=host` line in config.txt is under `[cm5]` and doesn't apply to the Zero.
+4. **The Mac sends from its Wi-Fi IP over the cable.** For `inkypi.local` → 169.254.x it uses source 192.168.0.x. With the Pi's Wi-Fi off, replies had nowhere to go and requests hung. Fix: `usb-gadget` has a fallback default route `0.0.0.0/0 metric 2000` on usb0 (Wi-Fi's is metric 600, so it wins when present).
+5. **No DHCP or gateway on usb0** (`ipv4.method link-local`), so the Mac never routes its internet through the Pi.
+6. **InkyPi listens on IPv4 only:** `http://[fe80::…]` fails, use the `.local` name or 169.254 address. SSH works on both.
+7. **Plugging or unplugging the data cable can restart the Pi** (brief power dip). Give it about a minute.
+8. **Test offline safely:** before `sudo nmcli radio wifi off`, run `sudo systemd-run --on-active=150 nmcli radio wifi on` so Wi-Fi comes back on its own.
 
 ## Test a refresh from the Pi itself
 ```bash
